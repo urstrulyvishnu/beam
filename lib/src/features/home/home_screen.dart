@@ -19,7 +19,33 @@ class HomeScreen extends ConsumerWidget {
         title: Text('Hello, ${userProfile?.firstName ?? 'there'}'),
         actions: [
           IconButton(
-            onPressed: () => ref.read(selectedDateProvider.notifier).state = DateTime.now(),
+            onPressed: () async {
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: selectedDate,
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2030),
+                builder: (context, child) {
+                  return Theme(
+                    data: Theme.of(context).copyWith(
+                      colorScheme: cs,
+                    ),
+                    child: child!,
+                  );
+                },
+              );
+              if (picked != null) {
+                ref.read(selectedDateProvider.notifier).state = DateTime(picked.year, picked.month, picked.day);
+              }
+            },
+            icon: const Icon(Icons.calendar_month_rounded),
+            tooltip: 'Select Date',
+          ),
+          IconButton(
+            onPressed: () {
+              final now = DateTime.now();
+              ref.read(selectedDateProvider.notifier).state = DateTime(now.year, now.month, now.day);
+            },
             icon: const Icon(Icons.today_rounded),
             tooltip: 'Back to Today',
           )
@@ -76,11 +102,12 @@ class _DateScroller extends ConsumerStatefulWidget {
 class _DateScrollerState extends ConsumerState<_DateScroller> {
   late ScrollController _scrollController;
   final double itemWidth = 63.0; // 55 width + 8 horizontal padding
+  final int _range = 100; // +/- 100 days
 
   @override
   void initState() {
     super.initState();
-    final initialOffset = (15 * itemWidth);
+    final initialOffset = (_range * itemWidth);
     _scrollController = ScrollController(initialScrollOffset: initialOffset);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -94,9 +121,9 @@ class _DateScrollerState extends ConsumerState<_DateScroller> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final daysDiff = date.difference(today).inDays;
-    final index = 15 + daysDiff;
+    final index = _range + daysDiff;
     
-    if (index < 0 || index > 30) return;
+    if (index < 0 || index >= (_range * 2) + 1) return;
 
     final screenWidth = MediaQuery.of(context).size.width;
     final centerOffset = (index * itemWidth) - (screenWidth / 2) + (itemWidth / 2) + 12; // +12 for list padding
@@ -123,17 +150,16 @@ class _DateScrollerState extends ConsumerState<_DateScroller> {
     final selectedDate = ref.watch(selectedDateProvider);
     final cs = Theme.of(context).colorScheme;
     
-    // Listen for external changes (like "Back to Today" button)
     ref.listen(selectedDateProvider, (previous, next) {
       if (next != null) {
         _scrollToDate(next);
       }
     });
 
-    final dates = List.generate(31, (index) {
+    final dates = List.generate((_range * 2) + 1, (index) {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      return today.subtract(Duration(days: 15 - index));
+      return today.add(Duration(days: index - _range));
     });
 
     return Container(
@@ -144,11 +170,7 @@ class _DateScrollerState extends ConsumerState<_DateScroller> {
           IconButton(
             onPressed: () {
               final newDate = selectedDate.subtract(const Duration(days: 1));
-              final today = DateTime.now();
-              final dayOnlyToday = DateTime(today.year, today.month, today.day);
-              if (newDate.difference(dayOnlyToday).inDays >= -15) {
-                ref.read(selectedDateProvider.notifier).state = newDate;
-              }
+              ref.read(selectedDateProvider.notifier).state = newDate;
             },
             icon: Icon(Icons.chevron_left_rounded, color: cs.primary),
             visualDensity: VisualDensity.compact,
@@ -210,11 +232,7 @@ class _DateScrollerState extends ConsumerState<_DateScroller> {
           IconButton(
             onPressed: () {
               final newDate = selectedDate.add(const Duration(days: 1));
-              final today = DateTime.now();
-              final dayOnlyToday = DateTime(today.year, today.month, today.day);
-              if (newDate.difference(dayOnlyToday).inDays <= 15) {
-                ref.read(selectedDateProvider.notifier).state = newDate;
-              }
+              ref.read(selectedDateProvider.notifier).state = newDate;
             },
             icon: Icon(Icons.chevron_right_rounded, color: cs.primary),
             visualDensity: VisualDensity.compact,
