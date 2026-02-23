@@ -4,18 +4,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'repositories.dart';
 import 'models.dart';
 import '../services/data_service.dart';
+import '../services/reminder_service.dart';
+import '../services/notification_service.dart';
 
-final sharedPreferencesProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
+final sharedPreferencesProvider = Provider<SharedPreferences>(
+  (ref) => throw UnimplementedError(),
+);
 
 final habitRepositoryProvider = Provider((ref) => HabitRepository());
 final entryRepositoryProvider = Provider((ref) => HabitEntryRepository());
 final moodRepositoryProvider = Provider((ref) => MoodRepository());
 
-final dataServiceProvider = Provider((ref) => DataService(
-  habitRepo: ref.watch(habitRepositoryProvider),
-  entryRepo: ref.watch(entryRepositoryProvider),
-  moodRepo: ref.watch(moodRepositoryProvider),
-));
+final dataServiceProvider = Provider(
+  (ref) => DataService(
+    habitRepo: ref.watch(habitRepositoryProvider),
+    entryRepo: ref.watch(entryRepositoryProvider),
+    moodRepo: ref.watch(moodRepositoryProvider),
+  ),
+);
+
+final reminderServiceProvider = Provider(
+  (ref) => ReminderService(
+    ref.watch(habitRepositoryProvider),
+    NotificationService.instance,
+  ),
+);
 
 final selectedDateProvider = StateProvider<DateTime>((ref) {
   final now = DateTime.now();
@@ -38,13 +51,15 @@ final allMoodsProvider = FutureProvider<List<MoodEntry>>((ref) async {
   return repo.listMoods();
 });
 
-final habitHistoryProvider = FutureProvider<Map<int, Map<DateTime, bool>>>((ref) async {
+final habitHistoryProvider = FutureProvider<Map<int, Map<DateTime, bool>>>((
+  ref,
+) async {
   final entryRepo = ref.watch(entryRepositoryProvider);
   final now = DateTime.now();
   final start = now.subtract(const Duration(days: 30));
-  
+
   final entries = await entryRepo.entriesForRange(start, now);
-  
+
   final map = <int, Map<DateTime, bool>>{};
   for (final e in entries) {
     if (!map.containsKey(e.habitId)) map[e.habitId] = {};
@@ -54,33 +69,39 @@ final habitHistoryProvider = FutureProvider<Map<int, Map<DateTime, bool>>>((ref)
   return map;
 });
 
-final habitsForDateProvider = FutureProvider<List<({Habit habit, bool done, int streak})>>((ref) async {
-  final habits = await ref.watch(allHabitsProvider.future);
-  final entries = await ref.watch(entriesForDateProvider.future);
-  final entryRepo = ref.watch(entryRepositoryProvider);
-  final date = ref.watch(selectedDateProvider);
-  
-  final weekday = date.weekday;
-  final filtered = habits.where((h) => h.daysOfWeek.isEmpty || h.daysOfWeek.contains(weekday)).toList();
-  
-  final results = <({Habit habit, bool done, int streak})>[];
-  
-  for (final h in filtered) {
-    final done = entries.any((e) => e.habitId == h.id && e.done);
-    final habitEntries = await entryRepo.entriesForHabitInRange(
-      h.id!, 
-      date.subtract(const Duration(days: 90)), 
-      date
-    );
-    final streak = _calculateStreak(habitEntries, h, date);
-    results.add((habit: h, done: done, streak: streak));
-  }
-  return results;
-});
+final habitsForDateProvider =
+    FutureProvider<List<({Habit habit, bool done, int streak})>>((ref) async {
+      final habits = await ref.watch(allHabitsProvider.future);
+      final entries = await ref.watch(entriesForDateProvider.future);
+      final entryRepo = ref.watch(entryRepositoryProvider);
+      final date = ref.watch(selectedDateProvider);
+
+      final weekday = date.weekday;
+      final filtered = habits
+          .where((h) => h.daysOfWeek.isEmpty || h.daysOfWeek.contains(weekday))
+          .toList();
+
+      final results = <({Habit habit, bool done, int streak})>[];
+
+      for (final h in filtered) {
+        final done = entries.any((e) => e.habitId == h.id && e.done);
+        final habitEntries = await entryRepo.entriesForHabitInRange(
+          h.id!,
+          date.subtract(const Duration(days: 90)),
+          date,
+        );
+        final streak = _calculateStreak(habitEntries, h, date);
+        results.add((habit: h, done: done, streak: streak));
+      }
+      return results;
+    });
 
 int _calculateStreak(List<HabitEntry> entries, Habit habit, DateTime onDate) {
   if (entries.isEmpty) return 0;
-  final entryMap = {for (final e in entries) DateTime(e.date.year, e.date.month, e.date.day): e.done};
+  final entryMap = {
+    for (final e in entries)
+      DateTime(e.date.year, e.date.month, e.date.day): e.done,
+  };
   int streak = 0;
   DateTime currentCheck = onDate;
   if (!(entryMap[currentCheck] ?? false)) {
@@ -88,15 +109,19 @@ int _calculateStreak(List<HabitEntry> entries, Habit habit, DateTime onDate) {
   }
   while (true) {
     final weekday = currentCheck.weekday;
-    bool isTargetDay = habit.daysOfWeek.isEmpty || habit.daysOfWeek.contains(weekday);
+    bool isTargetDay =
+        habit.daysOfWeek.isEmpty || habit.daysOfWeek.contains(weekday);
     if (isTargetDay) {
       if (entryMap[currentCheck] ?? false) {
         streak++;
-      } else { break; }
+      } else {
+        break;
+      }
     }
     currentCheck = currentCheck.subtract(const Duration(days: 1));
     if (streak > 365) break;
-    if (currentCheck.isBefore(onDate.subtract(const Duration(days: 365)))) break;
+    if (currentCheck.isBefore(onDate.subtract(const Duration(days: 365))))
+      break;
   }
   return streak;
 }
@@ -109,10 +134,11 @@ class UserProfile {
   UserProfile({required this.firstName, required this.lastName});
 }
 
-final userProfileProvider = StateNotifierProvider<UserProfileNotifier, UserProfile?>((ref) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  return UserProfileNotifier(prefs);
-});
+final userProfileProvider =
+    StateNotifierProvider<UserProfileNotifier, UserProfile?>((ref) {
+      final prefs = ref.watch(sharedPreferencesProvider);
+      return UserProfileNotifier(prefs);
+    });
 
 class UserProfileNotifier extends StateNotifier<UserProfile?> {
   final SharedPreferences prefs;

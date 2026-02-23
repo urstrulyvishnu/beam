@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -29,18 +30,20 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mood Tracker'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Mood Tracker'), centerTitle: true),
       body: moodsAsync.when(
         data: (moods) {
           final moodMap = <DateTime, int>{
-            for (final m in moods) 
-              DateTime(m.date.year, m.date.month, m.date.day): m.mood
+            for (final m in moods)
+              DateTime(m.date.year, m.date.month, m.date.day): m.mood,
           };
 
-          final currentDayMood = moodMap[DateTime(_selectedDay!.year, _selectedDay!.month, _selectedDay!.day)];
+          final currentDayMood =
+              moodMap[DateTime(
+                _selectedDay!.year,
+                _selectedDay!.month,
+                _selectedDay!.day,
+              )];
 
           return SingleChildScrollView(
             child: Column(
@@ -52,9 +55,9 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                   initialMood: currentDayMood,
                   moodInfo: _moodInfo,
                   onMoodSaved: (mood) async {
-                    await ref.read(moodRepositoryProvider).upsertMood(
-                      MoodEntry(date: _selectedDay!, mood: mood),
-                    );
+                    await ref
+                        .read(moodRepositoryProvider)
+                        .upsertMood(MoodEntry(date: _selectedDay!, mood: mood));
                     ref.invalidate(allMoodsProvider);
                   },
                 ),
@@ -97,14 +100,23 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: cs.primary.withOpacity(0.5)),
             ),
-            todayTextStyle: TextStyle(color: cs.primary, fontWeight: FontWeight.bold),
-            selectedDecoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+            todayTextStyle: TextStyle(
+              color: cs.primary,
+              fontWeight: FontWeight.bold,
+            ),
+            selectedDecoration: BoxDecoration(
+              color: cs.primary,
+              shape: BoxShape.circle,
+            ),
             outsideDaysVisible: false,
           ),
           headerStyle: const HeaderStyle(
             formatButtonVisible: false,
             titleCentered: true,
-            titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            titleTextStyle: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           calendarBuilders: CalendarBuilders(
             markerBuilder: (context, day, events) {
@@ -166,10 +178,7 @@ class _MoodInputSectionState extends State<_MoodInputSection> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            color.withOpacity(0.15),
-            color.withOpacity(0.05),
-          ],
+          colors: [color.withOpacity(0.15), color.withOpacity(0.05)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -179,11 +188,13 @@ class _MoodInputSectionState extends State<_MoodInputSection> {
       child: Column(
         children: [
           Text(
-            isSameDay(widget.selectedDay, DateTime.now()) ? "How are you today?" : "How was your day?",
+            isSameDay(widget.selectedDay, DateTime.now())
+                ? "How are you today?"
+                : "How was your day?",
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: cs.onSurfaceVariant,
-                ),
+              fontWeight: FontWeight.bold,
+              color: cs.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 16),
           AnimatedSwitcher(
@@ -201,9 +212,9 @@ class _MoodInputSectionState extends State<_MoodInputSection> {
           Text(
             label,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  color: color,
-                ),
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
           ),
           const SizedBox(height: 32),
           SliderTheme(
@@ -222,12 +233,16 @@ class _MoodInputSectionState extends State<_MoodInputSection> {
               max: 5,
               divisions: 4,
               onChanged: (val) {
+                if (val.round() != _currentMoodValue.round()) {
+                  HapticFeedback.selectionClick();
+                }
                 setState(() {
                   _currentMoodValue = val;
                   _isSaved = false;
                 });
               },
               onChangeEnd: (val) {
+                HapticFeedback.mediumImpact();
                 widget.onMoodSaved(val.round());
                 setState(() => _isSaved = true);
               },
@@ -243,7 +258,9 @@ class _MoodInputSectionState extends State<_MoodInputSection> {
                     widget.moodInfo[i]!.$1,
                     style: TextStyle(
                       fontSize: 18,
-                      color: i == moodInt ? Colors.black : Colors.grey.withOpacity(0.5),
+                      color: i == moodInt
+                          ? Colors.black
+                          : Colors.grey.withOpacity(0.5),
                     ),
                   ),
               ],

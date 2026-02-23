@@ -5,15 +5,35 @@ import 'features/home/home_shell.dart';
 
 import 'features/onboarding/onboarding_screen.dart';
 
-class BeamApp extends ConsumerWidget {
+class BeamApp extends ConsumerStatefulWidget {
   const BeamApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BeamApp> createState() => _BeamAppState();
+}
+
+class _BeamAppState extends ConsumerState<BeamApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Resync reminders on app start
+    _resyncReminders();
+  }
+
+  Future<void> _resyncReminders() async {
+    // Small delay to ensure DB and providers are ready
+    await Future.delayed(const Duration(seconds: 1));
+    await ref.read(reminderServiceProvider).resyncAllReminders();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final userProfile = ref.watch(userProfileProvider);
-    final colorScheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7C5CFF));
-    
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF7C5CFF),
+    );
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Beam',
@@ -28,7 +48,9 @@ class BeamApp extends ConsumerWidget {
           centerTitle: false,
         ),
         cardTheme: CardThemeData(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           elevation: 0,
           color: colorScheme.surfaceContainerLow,
         ),
@@ -38,7 +60,7 @@ class BeamApp extends ConsumerWidget {
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF7C5CFF), 
+          seedColor: const Color(0xFF7C5CFF),
           brightness: Brightness.dark,
           surface: const Color(0xFF121212),
         ),

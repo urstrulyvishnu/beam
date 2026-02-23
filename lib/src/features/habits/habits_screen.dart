@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'habit_form_sheet.dart';
@@ -45,13 +46,20 @@ class HabitsScreen extends ConsumerWidget {
             builder: (_) => const HabitFormSheet(),
           );
           if (habit != null) {
-            await ref.read(habitRepositoryProvider).upsertHabit(habit);
+            final id = await ref
+                .read(habitRepositoryProvider)
+                .upsertHabit(habit);
+            await ref.read(reminderServiceProvider).resyncHabit(id);
             ref.invalidate(allHabitsProvider);
             ref.invalidate(habitsForDateProvider);
             ref.invalidate(habitHistoryProvider);
+            HapticFeedback.lightImpact();
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Created ${habit.name}'), behavior: SnackBarBehavior.floating),
+                SnackBar(
+                  content: Text('Created ${habit.name}'),
+                  behavior: SnackBarBehavior.floating,
+                ),
               );
             }
           }
@@ -70,9 +78,13 @@ class _HabitCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
-    final days = habit.daysOfWeek.isEmpty 
-      ? 'Daily' 
-      : habit.daysOfWeek.map((d) => ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d-1]).join(' · ');
+    final days = habit.daysOfWeek.isEmpty
+        ? 'Daily'
+        : habit.daysOfWeek
+              .map(
+                (d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1],
+              )
+              .join(' · ');
 
     return Card(
       child: InkWell(
@@ -85,9 +97,11 @@ class _HabitCard extends ConsumerWidget {
           );
           if (edited != null) {
             await ref.read(habitRepositoryProvider).upsertHabit(edited);
+            await ref.read(reminderServiceProvider).resyncHabit(edited.id!);
             ref.invalidate(allHabitsProvider);
             ref.invalidate(habitsForDateProvider);
             ref.invalidate(habitHistoryProvider);
+            HapticFeedback.selectionClick();
           }
         },
         borderRadius: BorderRadius.circular(20),
@@ -108,9 +122,19 @@ class _HabitCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(habit.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(
+                      habit.name,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(days, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(
+                      days,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -125,25 +149,50 @@ class _HabitCard extends ConsumerWidget {
                       builder: (_) => HabitFormSheet(habit: habit),
                     );
                     if (edited != null) {
-                      await ref.read(habitRepositoryProvider).upsertHabit(edited);
+                      await ref
+                          .read(habitRepositoryProvider)
+                          .upsertHabit(edited);
+                      await ref
+                          .read(reminderServiceProvider)
+                          .resyncHabit(edited.id!);
                       ref.invalidate(allHabitsProvider);
                       ref.invalidate(habitsForDateProvider);
                       ref.invalidate(habitHistoryProvider);
+                      HapticFeedback.selectionClick();
                     }
                   } else if (val == 'delete') {
                     final confirm = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
                         title: const Text('Delete Habit?'),
-                        content: Text('This will permanently delete "${habit.name}" and all its history.'),
+                        content: Text(
+                          'This will permanently delete "${habit.name}" and all its history.',
+                        ),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              HapticFeedback.heavyImpact();
+                              Navigator.pop(ctx, true);
+                            },
+                            child: const Text(
+                              'Delete',
+                              style: TextStyle(color: Colors.red),
+                            ),
+                          ),
                         ],
                       ),
                     );
                     if (confirm == true) {
-                      await ref.read(habitRepositoryProvider).deleteHabit(habit.id!);
+                      await ref
+                          .read(reminderServiceProvider)
+                          .resyncHabit(habit.id!); // This will cancel it
+                      await ref
+                          .read(habitRepositoryProvider)
+                          .deleteHabit(habit.id!);
                       ref.invalidate(allHabitsProvider);
                       ref.invalidate(habitsForDateProvider);
                       ref.invalidate(habitHistoryProvider);
@@ -152,7 +201,11 @@ class _HabitCard extends ConsumerWidget {
                 },
                 itemBuilder: (context) => [
                   const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  const PopupMenuItem(value: 'delete', textStyle: TextStyle(color: Colors.red), child: Text('Delete')),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    textStyle: TextStyle(color: Colors.red),
+                    child: Text('Delete'),
+                  ),
                 ],
               ),
             ],
@@ -171,12 +224,21 @@ class _Empty extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.auto_awesome_rounded, size: 64, color: cs.primary.withOpacity(0.3)),
+        Icon(
+          Icons.auto_awesome_rounded,
+          size: 64,
+          color: cs.primary.withOpacity(0.3),
+        ),
         const SizedBox(height: 16),
         Text('No habits found', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        Text('Start your journey by adding a habit.', textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+        Text(
+          'Start your journey by adding a habit.',
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+        ),
       ],
     );
   }
