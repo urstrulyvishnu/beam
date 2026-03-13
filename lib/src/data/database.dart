@@ -15,7 +15,9 @@ class AppDatabase {
 
   Future<Database> _open() async {
     if (kIsWeb) {
-      throw UnsupportedError('SQLite database is not supported on web. Repositories provide in-memory fallback.');
+      throw UnsupportedError(
+        'SQLite database is not supported on web. Repositories provide in-memory fallback.',
+      );
     }
     final dir = await getApplicationDocumentsDirectory();
     final path = p.join(dir.path, 'beam.db');
@@ -50,6 +52,23 @@ class AppDatabase {
             date TEXT NOT NULL UNIQUE,
             mood INTEGER NOT NULL,
             note TEXT
+          );
+        ''');
+
+        await db.execute('''
+          CREATE TABLE activities (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            archived INTEGER NOT NULL DEFAULT 0
+          );
+        ''');
+
+        await db.execute('''
+          CREATE TABLE activity_occurrences (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            activity_id INTEGER NOT NULL,
+            timestamp TEXT NOT NULL,
+            FOREIGN KEY(activity_id) REFERENCES activities(id) ON DELETE CASCADE
           );
         ''');
       },

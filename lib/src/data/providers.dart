@@ -14,12 +14,18 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
 final habitRepositoryProvider = Provider((ref) => HabitRepository());
 final entryRepositoryProvider = Provider((ref) => HabitEntryRepository());
 final moodRepositoryProvider = Provider((ref) => MoodRepository());
+final activityRepositoryProvider = Provider((ref) => ActivityRepository());
+final activityOccurrenceRepositoryProvider = Provider(
+  (ref) => ActivityOccurrenceRepository(),
+);
 
 final dataServiceProvider = Provider(
   (ref) => DataService(
     habitRepo: ref.watch(habitRepositoryProvider),
     entryRepo: ref.watch(entryRepositoryProvider),
     moodRepo: ref.watch(moodRepositoryProvider),
+    activityRepo: ref.watch(activityRepositoryProvider),
+    occurrenceRepo: ref.watch(activityOccurrenceRepositoryProvider),
   ),
 );
 
@@ -56,7 +62,8 @@ final habitHistoryProvider = FutureProvider<Map<int, Map<DateTime, bool>>>((
 ) async {
   final entryRepo = ref.watch(entryRepositoryProvider);
   final now = DateTime.now();
-  final start = now.subtract(const Duration(days: 30));
+  // Fetch at least 70 days for the 10 weeks view
+  final start = now.subtract(const Duration(days: 70));
 
   final entries = await entryRepo.entriesForRange(start, now);
 
@@ -126,7 +133,51 @@ int _calculateStreak(List<HabitEntry> entries, Habit habit, DateTime onDate) {
   return streak;
 }
 
+final allActivitiesProvider = FutureProvider<List<Activity>>((ref) async {
+  final repo = ref.watch(activityRepositoryProvider);
+  return repo.listActivities();
+});
+
+final activitiesWithLatestOccurrenceProvider =
+    FutureProvider<List<({Activity activity, ActivityOccurrence? latest})>>((
+      ref,
+    ) async {
+      final activities = await ref.watch(allActivitiesProvider.future);
+      final occurrenceRepo = ref.watch(activityOccurrenceRepositoryProvider);
+
+      final results = <({Activity activity, ActivityOccurrence? latest})>[];
+      for (final a in activities) {
+        final latest = await occurrenceRepo.latestOccurrence(a.id!);
+        results.add((activity: a, latest: latest));
+      }
+
+      // Sort by latest occurrence (most recent first)
+      results.sort((a, b) {
+        if (a.latest == null && b.latest == null) return 0;
+        if (a.latest == null) return 1;
+        if (b.latest == null) return -1;
+        return b.latest!.timestamp.compareTo(a.latest!.timestamp);
+      });
+
+      return results;
+    });
+
+final activityHistoryProvider =
+    FutureProvider.family<List<ActivityOccurrence>, int>((
+      ref,
+      activityId,
+    ) async {
+      final repo = ref.watch(activityOccurrenceRepositoryProvider);
+      return repo.occurrencesForActivity(activityId);
+    });
+
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
+
+enum InsightsMode { days30, weeks10 }
+
+final insightsModeProvider = StateProvider<InsightsMode>(
+  (ref) => InsightsMode.days30,
+);
 
 class UserProfile {
   final String firstName;

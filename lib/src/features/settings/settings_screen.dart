@@ -106,7 +106,14 @@ class SettingsScreen extends ConsumerWidget {
               opacity: 0.5,
               child: Column(
                 children: [
-                  const FlutterLogo(size: 24),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/logo.png',
+                      width: 48,
+                      height: 48,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   const Text('Beam v1.0.0', style: TextStyle(fontSize: 12)),
                 ],

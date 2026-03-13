@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../services/widget_service.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -14,6 +15,18 @@ class HomeScreen extends ConsumerWidget {
     final selectedDate = ref.watch(selectedDateProvider);
     final userProfile = ref.watch(userProfileProvider);
     final cs = Theme.of(context).colorScheme;
+
+    // Sync with Home Widget
+    ref.listen(habitsForDateProvider, (previous, next) {
+      next.whenData((data) {
+        // Only update widget for today's habits
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        if (selectedDate.isAtSameMomentAs(today)) {
+          WidgetService.refreshWithHabits(data);
+        }
+      });
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -183,9 +196,7 @@ class _DateScrollerState extends ConsumerState<_DateScroller> {
     final cs = Theme.of(context).colorScheme;
 
     ref.listen(selectedDateProvider, (previous, next) {
-      if (next != null) {
-        _scrollToDate(next);
-      }
+      _scrollToDate(next);
     });
 
     final dates = List.generate((_range * 2) + 1, (index) {

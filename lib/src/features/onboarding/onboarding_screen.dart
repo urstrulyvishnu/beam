@@ -31,7 +31,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 60),
+              const SizedBox(height: 40),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset('assets/logo.png', width: 64, height: 64),
+              ),
+              const SizedBox(height: 24),
               Text(
                 'Welcome to Beam',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -42,9 +47,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 8),
               Text(
                 'Let\'s get started by getting to know you.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
               ),
               const SizedBox(height: 48),
               TextField(
@@ -81,7 +86,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     final first = _firstController.text.trim();
                     final last = _lastController.text.trim();
                     if (first.isNotEmpty && last.isNotEmpty) {
-                      await ref.read(userProfileProvider.notifier).updateName(first, last);
+                      await ref
+                          .read(userProfileProvider.notifier)
+                          .updateName(first, last);
                     }
                   },
                   style: FilledButton.styleFrom(
@@ -89,7 +96,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: const Text('Get Started', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'Get Started',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
               const SizedBox(height: 32),

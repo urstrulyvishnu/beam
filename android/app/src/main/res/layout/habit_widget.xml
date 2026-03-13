@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:padding="16dp">
+
+    <ImageView
+        android:id="@+id/widget_logo"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:src="@mipmap/ic_launcher"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentStart="true" />
+
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Next Habit"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:layout_toEndOf="@id/widget_logo"
+        android:layout_marginStart="8dp"
+        android:layout_alignTop="@id/widget_logo"
+        android:layout_alignBottom="@id/widget_logo"
+        android:gravity="center_vertical" />
+
+    <TextView
+        android:id="@+id/habit_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/widget_logo"
+        android:layout_marginTop="16dp"
+        android:text="Water Plants"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/habit_stats"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/habit_name"
+        android:text="🔥 5 day streak"
+        android:textColor="#B3B3B3"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:id="@+id/complete_button"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentEnd="true"
+        android:background="@drawable/button_background"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:elevation="4dp">
+
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:src="@android:drawable/checkbox_on_background"
+            android:tint="#000000" />
+    </LinearLayout>
+
+</RelativeLayout>

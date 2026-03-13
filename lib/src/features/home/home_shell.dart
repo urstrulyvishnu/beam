@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../home/home_screen.dart';
 import '../habits/habits_screen.dart';
+import '../recency/recency_screen.dart';
 import '../mood/mood_screen.dart';
 import '../insights/insights_screen.dart';
 import '../settings/settings_screen.dart';
@@ -19,6 +20,7 @@ class _HomeShellState extends State<HomeShell> {
   final _screens = const [
     HomeScreen(),
     HabitsScreen(),
+    RecencyScreen(),
     MoodScreen(),
     InsightsScreen(),
     SettingsScreen(),
@@ -26,10 +28,18 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final labels = ["Home", "Habits", "Mood", "Insights", "Settings"];
+    final labels = [
+      "Home",
+      "Habits",
+      "Recency",
+      "Mood",
+      "Insights",
+      "Settings",
+    ];
     final icons = [
       Icons.home_rounded,
       Icons.format_list_bulleted_rounded,
+      Icons.history_rounded,
       Icons.face_retouching_natural_rounded,
       Icons.analytics_rounded,
       Icons.settings_suggest_rounded,
@@ -37,16 +47,14 @@ class _HomeShellState extends State<HomeShell> {
     final activeIcons = [
       Icons.home_rounded,
       Icons.format_list_bulleted_rounded,
+      Icons.history_rounded,
       Icons.face_retouching_natural_rounded,
       Icons.analytics_rounded,
       Icons.settings_suggest_rounded,
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: NavigationBar(
         elevation: 0,
         selectedIndex: _index,
@@ -54,10 +62,10 @@ class _HomeShellState extends State<HomeShell> {
         destinations: [
           for (var i = 0; i < labels.length; i++)
             NavigationDestination(
-              icon: Icon(icons[i]), 
+              icon: Icon(icons[i]),
               selectedIcon: Icon(activeIcons[i]),
-              label: labels[i]
-            )
+              label: labels[i],
+            ),
         ],
       ),
     );
